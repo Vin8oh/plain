@@ -87,45 +87,45 @@ class Plain(commands.Cog):
             await ctx.send(result[i:i + 1900])
 
     
+    
     @commands.command(name="tag")
-    async def tag(self, ctx, *, arguments: str = None):
-        """Usage: .tag <tag> | <recipient>"""
+    async def tag(self, ctx, *, tag_name: str = None):
+        """Usage: .tag <tag>"""
 
-        if not arguments or "|" not in arguments:
-            await ctx.send(
-                "Usage: .tag <tag> | <recipient>"
-            )
-            return
-
-        tag_name, recipient = arguments.split("|", 1)
-
-        tag_name = tag_name.strip().lower()
-        recipient = recipient.strip()
-
-        if not tag_name or not recipient:
-            await ctx.send(
-                "Both a tag and recipient are required."
-            )
+        if not tag_name:
+            await ctx.send("Usage: .tag <tag>")
             return
 
         import re
 
-        tag_name = re.sub(r"[^a-z0-9-]+", "-", tag_name)
-        tag_name = re.sub(r"-+", "-", tag_name).strip("-")
+        tag_name = tag_name.strip().lower()
 
-        channel_name = ctx.channel.name
+        tag_name = re.sub(
+            r"[^a-z0-9-]+", "-", tag_name
+        )
+        tag_name = re.sub(
+            r"-+", "-", tag_name
+        ).strip("-")
 
-        # Preserve everything after the first hyphen
-        # that separates the existing tag.
-        parts = channel_name.split("-", 1)
+        if not tag_name:
+            await ctx.send("Please provide a valid tag.")
+            return
+
+        # Preserve the existing recipient portion
+        parts = ctx.channel.name.split("-", 1)
 
         if len(parts) < 2:
             await ctx.send(
-                "Couldn't identify the existing recipient portion."
+                "Couldn't identify the recipient in this channel name."
             )
             return
 
-        new_name = f"{tag_name}-{parts[1]}"
+        recipient = parts[1]
+        new_name = f"{tag_name}-{recipient}"
+
+        if len(new_name) > 100:
+            await ctx.send("Channel name is too long.")
+            return
 
         try:
             await ctx.channel.edit(
@@ -134,10 +134,15 @@ class Plain(commands.Cog):
             )
 
         except discord.Forbidden:
-            await ctx.send("I cannot rename this channel.")
+            await ctx.send(
+                "I don't have permission to rename this channel."
+            )
 
         except discord.HTTPException:
-            await ctx.send("Failed to rename this channel.")
+            await ctx.send(
+                "Failed to rename this channel."
+            )
+
 
 async def setup(bot):
     await bot.add_cog(Plain(bot))
