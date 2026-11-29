@@ -86,63 +86,58 @@ class Plain(commands.Cog):
         for i in range(0, len(result), 1900):
             await ctx.send(result[i:i + 1900])
 
+    
     @commands.command(name="tag")
     async def tag(self, ctx, *, arguments: str = None):
-        """Usage: .tag <tag> | <recipient username>"""
+        """Usage: .tag <tag> | <recipient>"""
 
         if not arguments or "|" not in arguments:
             await ctx.send(
-                "Usage: .tag <tag> | <recipient username>"
+                "Usage: .tag <tag> | <recipient>"
             )
             return
 
         tag_name, recipient = arguments.split("|", 1)
 
-        tag_name = tag_name.strip()
+        tag_name = tag_name.strip().lower()
         recipient = recipient.strip()
 
         if not tag_name or not recipient:
             await ctx.send(
-                "Both a tag and recipient username are required."
+                "Both a tag and recipient are required."
             )
             return
 
         import re
 
-        channel_name = f"{tag_name}-{recipient}".lower()
-        channel_name = re.sub(
-            r"[^a-z0-9-]+", "-", channel_name
-        )
-        channel_name = re.sub(
-            r"-+", "-", channel_name
-        ).strip("-")
+        tag_name = re.sub(r"[^a-z0-9-]+", "-", tag_name)
+        tag_name = re.sub(r"-+", "-", tag_name).strip("-")
 
-        if len(channel_name) > 100:
+        channel_name = ctx.channel.name
+
+        # Preserve everything after the first hyphen
+        # that separates the existing tag.
+        parts = channel_name.split("-", 1)
+
+        if len(parts) < 2:
             await ctx.send(
-                "The resulting channel name is too long."
+                "Couldn't identify the existing recipient portion."
             )
             return
 
+        new_name = f"{tag_name}-{parts[1]}"
+
         try:
             await ctx.channel.edit(
-                name=channel_name,
-                reason=f"Ticket tagged as {tag_name}"
-            )
-
-            await ctx.send(
-                f"Ticket renamed to `{channel_name}`."
+                name=new_name,
+                reason=f"Ticket tag changed to {tag_name}"
             )
 
         except discord.Forbidden:
-            await ctx.send(
-                "I don't have permission to rename this channel."
-            )
+            await ctx.send("I cannot rename this channel.")
 
         except discord.HTTPException:
-            await ctx.send(
-                "Something went wrong while renaming the channel."
-            )
-
+            await ctx.send("Failed to rename this channel.")
 
 async def setup(bot):
     await bot.add_cog(Plain(bot))
