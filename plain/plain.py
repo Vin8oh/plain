@@ -140,49 +140,70 @@ async def setup(bot):
 
     
     
+    
     @commands.command(name="tag")
     async def tag(self, ctx, *, tag_name: str = None):
-        """Usage: .tag <tag>"""
+        """Usage: .tag <custom tag>"""
+
+        from core.utils import parse_channel_topic
 
         if not tag_name:
             await ctx.send("Usage: .tag <tag>")
             return
 
-        import re
-
         tag_name = tag_name.strip().lower()
 
-        tag_name = re.sub(
-            r"[^a-z0-9-]+", "-", tag_name
-        )
-        tag_name = re.sub(
-            r"-+", "-", tag_name
-        ).strip("-")
+        tag_name = re.sub(r"[^a-z0-9-]+", "-", tag_name)
+        tag_name = re.sub(r"-+", "-", tag_name).strip("-")
 
         if not tag_name:
             await ctx.send("Please provide a valid tag.")
             return
 
-        # Preserve the existing recipient portion
-        parts = ctx.channel.name.split("-", 1)
+        # Get the recipient ID from the ModMail channel topic
+        try:
+            _, recipient_id, _ = parse_channel_topic(
+                ctx.channel.topic
+            )
 
-        if len(parts) < 2:
+            recipient = await self.bot.get_or_fetch_user(
+                recipient_id
+            )
+
+        except Exception:
             await ctx.send(
-                "Couldn't identify the recipient in this channel name."
+                "Couldn't identify the ModMail recipient."
             )
             return
 
-        recipient = parts[1]
-        new_name = f"{tag_name}┃{recipient}"
+        # Preserve the original Discord username
+        username = recipient.name.lower()
+
+        username = re.sub(
+            r"[^a-z0-9-]+", "-", username
+        )
+        username = re.sub(
+            r"-+", "-", username
+        ).strip("-")
+
+        new_name = f"{tag_name}-{username}"
 
         if len(new_name) > 100:
             await ctx.send("Channel name is too long.")
             return
 
         try:
-            await ctx.channel.edit(
-                name=new_name,
-                reason=f"Ticket tag changed to {tag_name}"
+            if ctx.channel.name != new_name:
+                await ctx.channel.edit(
+                    name=new_name,
+                    reason=f"Ticket tag changed to {tag_name}"
+                )
+
+            await ctx.message.add_reaction("✅")
+
+            await ctx.reply(
+                "Changes may take 10 minutes to take effect due to rate-limits",
+                mention_author=False
             )
 
         except discord.Forbidden:
@@ -190,10 +211,11 @@ async def setup(bot):
                 "I don't have permission to rename this channel."
             )
 
-        except discord.HTTPException:
+        except discord.HTTPException as error:
             await ctx.send(
-                "Failed to rename this channel."
+                f"Failed to rename this channel: {error}"
             )
+
 
 
 async def setup(bot):
