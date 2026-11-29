@@ -160,7 +160,7 @@ class Plain(commands.Cog):
             return
 
         # Build the new channel name
-        new_name = f"{tag_name}-{username}"
+        new_name = f"{tag_name}┃{username}"
 
         if len(new_name) > 100:
             await ctx.send(
