@@ -13,7 +13,7 @@ A ModMail plugin that converts Discord embeds into readable plain text.
 
 ## Installation
 
-Install through your ModMail bot's plugin manager.
+Run ?plugin add Vin8oh/plain/plain in your server.
 
 ## Requirements
 
