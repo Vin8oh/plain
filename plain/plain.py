@@ -86,6 +86,63 @@ class Plain(commands.Cog):
         for i in range(0, len(result), 1900):
             await ctx.send(result[i:i + 1900])
 
+    @commands.command(name="tag")
+    async def tag(self, ctx, *, arguments: str = None):
+        """Usage: .tag <tag> | <recipient username>"""
+
+        if not arguments or "|" not in arguments:
+            await ctx.send(
+                "Usage: .tag <tag> | <recipient username>"
+            )
+            return
+
+        tag_name, recipient = arguments.split("|", 1)
+
+        tag_name = tag_name.strip()
+        recipient = recipient.strip()
+
+        if not tag_name or not recipient:
+            await ctx.send(
+                "Both a tag and recipient username are required."
+            )
+            return
+
+        import re
+
+        channel_name = f"{tag_name}-{recipient}".lower()
+        channel_name = re.sub(
+            r"[^a-z0-9-]+", "-", channel_name
+        )
+        channel_name = re.sub(
+            r"-+", "-", channel_name
+        ).strip("-")
+
+        if len(channel_name) > 100:
+            await ctx.send(
+                "The resulting channel name is too long."
+            )
+            return
+
+        try:
+            await ctx.channel.edit(
+                name=channel_name,
+                reason=f"Ticket tagged as {tag_name}"
+            )
+
+            await ctx.send(
+                f"Ticket renamed to `{channel_name}`."
+            )
+
+        except discord.Forbidden:
+            await ctx.send(
+                "I don't have permission to rename this channel."
+            )
+
+        except discord.HTTPException:
+            await ctx.send(
+                "Something went wrong while renaming the channel."
+            )
+
 
 async def setup(bot):
     await bot.add_cog(Plain(bot))
