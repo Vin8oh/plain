@@ -1,57 +1,88 @@
+
+import discord
 from discord.ext import commands
 
 
 class Plain(commands.Cog):
-    """Convert Discord embeds into plain text using a message ID."""
+    """Convert Discord embeds into plain text."""
 
     def __init__(self, bot):
         self.bot = bot
 
     @commands.command(name="plain")
-    async def plain(self, ctx, message_id: int):
+    async def plain(self, ctx, message_id: str = None):
         """Usage: .plain <message_id>"""
 
-        try:
-            message = await ctx.channel.fetch_message(message_id)
-
-        except commands.BadArgument:
-            await ctx.send("Please provide a valid message ID.")
-            return
-
-        except Exception as error:
+        # Check for a message ID
+        if not message_id:
             await ctx.send(
-                f"Couldn't find that message: {error}"
+                "Usage: .plain <MessageID>"
             )
             return
 
-        if not message.embeds:
-            await ctx.send("That message doesn't contain any embeds.")
+        # Validate the message ID
+        try:
+            message_id = int(message_id)
+        except ValueError:
+            await ctx.send(
+                "Invalid message ID. Please provide a valid ID."
+            )
             return
 
+        # Fetch the original message
+        try:
+            message = await ctx.channel.fetch_message(
+                message_id
+            )
+
+        except discord.NotFound:
+            await ctx.send(
+                "Couldn't find that message in this channel."
+            )
+            return
+
+        except discord.Forbidden:
+            await ctx.send(
+                "I don't have permission to read that message."
+            )
+            return
+
+        except discord.HTTPException:
+            await ctx.send(
+                "Something went wrong while fetching that message."
+            )
+            return
+
+        # Check for embeds
+        if not message.embeds:
+            await ctx.send(
+                "That message doesn't contain any embeds."
+            )
+            return
+
+        # Extract only actual message content
         converted = []
 
         for embed in message.embeds:
-
-            if embed.title:
-                converted.append(embed.title)
 
             if embed.description:
                 converted.append(embed.description)
 
             for field in embed.fields:
-                converted.append(
-                    f"{field.name}:\n{field.value}"
-                )
+                if field.value:
+                    converted.append(field.value)
 
-            if embed.footer.text:
-                converted.append(embed.footer.text)
-
+        # Check whether readable content exists
         if not converted:
-            await ctx.send("No readable text was found in that embed.")
+            await ctx.send(
+                "No readable message content was found."
+            )
             return
 
+        # Combine extracted content
         result = "\n\n".join(converted)
 
+        # Send the converted text
         for i in range(0, len(result), 1900):
             await ctx.send(result[i:i + 1900])
 
