@@ -121,7 +121,7 @@ class Plain(commands.Cog):
             return
 
         recipient = parts[1]
-        new_name = f"{tag_name}-{recipient}"
+        new_name = f"{tag_name}┃{recipient}"
 
         if len(new_name) > 100:
             await ctx.send("Channel name is too long.")
