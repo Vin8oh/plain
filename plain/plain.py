@@ -1,4 +1,3 @@
-
 from discord.ext import commands
 
 
@@ -32,8 +31,6 @@ class Plain(commands.Cog):
         converted = []
 
         for embed in message.embeds:
-            if embed.author.name:
-                converted.append(embed.author.name)
 
             if embed.title:
                 converted.append(embed.title)
