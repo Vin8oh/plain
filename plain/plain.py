@@ -14,7 +14,7 @@ class Plain(commands.Cog):
     # PLAIN COMMAND
     # -------------------------
 
-    @commands.command(name="plain")
+@commands.command(name="plain", aliases=["raw"])
     async def plain(self, ctx, message_id: str = None):
         """Convert an embed into plain text."""
 
